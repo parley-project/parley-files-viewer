@@ -2,6 +2,12 @@
 
 ## parley-files-viewer 2.0.0 (unreleased)
 
+### Added (2026-12-01: the About window shows the commit and build time)
+
+- **The About window has a line under the version with the commit the jar was built from and the time of the build**
+  (for example `Build 28bd5da, built 2026-12-01T18:38:46Z`, `-dirty` after the commit when it had changes that were not
+  committed). It comes from `BuildInfo` in parley-core and is left out when the jar has no build information.
+
 ### Changed (2026-11-27: a remote window's title names the host)
 
 - **The title bar of a remote window starts with the host name** (for example `myhost /home/x`), so windows

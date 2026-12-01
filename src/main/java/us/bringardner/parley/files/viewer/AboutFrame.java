@@ -21,6 +21,7 @@ import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
 
 import us.bringardner.parley.brand.ParleyBrand;
+import us.bringardner.parley.core.BuildInfo;
 
 /**
  * Help &gt; About: Margot on the Parley tower beside the viewer's name and version, in the Parley
@@ -84,6 +85,10 @@ public class AboutFrame extends JFrame {
 		String version = AboutFrame.class.getPackage().getImplementationVersion();
 		if( version != null ) {
 			text.add(label("Version " + version, Font.PLAIN, 13f, ParleyBrand.GOLD));
+		}
+		BuildInfo build = BuildInfo.of("parley-files-viewer");
+		if( build.isKnown() ) {
+			text.add(label("Build " + build.getDetail(), Font.PLAIN, 11f, ParleyBrand.GOLD_DARK));
 		}
 		text.add(Box.createVerticalStrut(16));
 		text.add(label("<html>Browse, copy, search and edit files on any<br>"
