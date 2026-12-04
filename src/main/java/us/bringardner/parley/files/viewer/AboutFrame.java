@@ -61,7 +61,7 @@ public class AboutFrame extends JFrame {
 	 * Create the frame.
 	 */
 	public AboutFrame() {
-		setTitle("About parley-files-viewer");
+		setTitle("About " + AppName.get());
 		setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 		setIconImages(ParleyBrand.appIcons("files"));
 		setResizable(false);
@@ -81,7 +81,7 @@ public class AboutFrame extends JFrame {
 		contentPane.add(text, BorderLayout.CENTER);
 
 		text.add(Box.createVerticalGlue());
-		text.add(label("parley-files-viewer", Font.BOLD, 22f, ParleyBrand.GOLD_BRIGHT));
+		text.add(label(AppName.get(), Font.BOLD, 22f, ParleyBrand.GOLD_BRIGHT));
 		String version = AboutFrame.class.getPackage().getImplementationVersion();
 		if( version != null ) {
 			text.add(label("Version " + version, Font.PLAIN, 13f, ParleyBrand.GOLD));

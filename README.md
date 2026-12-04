@@ -23,6 +23,13 @@ Formerly `com.bringardner:bjl_file_system_viewer` (BjlFileSystemViewer), with pa
   and [swing-widgets](https://github.com/parley-project/swing-widgets), which now holds the
   gradient buttons, dialogs and fields that used to be the viewer's `us.bringardner.swing` package
 
+## The application's name
+
+The application calls itself `Parley Files` (the macOS application menu, Help > About and the About window). The setting
+`parley.files.viewer.appName` changes it: set the environment variable `PARLEY_FILES_VIEWER_APPNAME`, or the system
+property `-Dparley.files.viewer.appName=...`, or put it in a properties file. The installers made by parley-build are named
+from the same environment variable. The artifact, the repository and the launcher names stay `parley-files-viewer`.
+
 ## Opening files with other applications (macOS)
 
 The list of applications that can open a file comes from Launch Services, through

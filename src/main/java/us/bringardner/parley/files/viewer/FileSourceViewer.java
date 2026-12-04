@@ -3431,7 +3431,7 @@ Panel.font = javax.swing.plaf.FontUIResource
 	}
 
 	/** The application's name: the macOS application menu and Help > About show it. */
-	static final String APP_NAME = "Parley Files Viewer";
+	static final String APP_NAME = AppName.get();
 
 	/**
 	 * The standard menus (File, Edit, View, Window, Help, and About, Settings and Quit where the

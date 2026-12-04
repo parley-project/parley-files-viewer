@@ -2,6 +2,15 @@
 
 ## parley-files-viewer 2.0.0 (unreleased)
 
+### Changed (2026-12-04: the application is named Parley Files, and the name is a setting)
+
+- **The application shows the name `Parley Files`** (it was `Parley Files Viewer`) in the macOS application menu, the
+  Help > About menu item and the About window, which also shows the name where it showed `parley-files-viewer`.
+  Only the name people see changes: the Maven artifact, the repository and the launcher names stay `parley-files-viewer`.
+- **The name is the setting `parley.files.viewer.appName`** (environment variable `PARLEY_FILES_VIEWER_APPNAME`,
+  then the system property, then a properties file, then the default). parley-build's packaging reads the same
+  environment variable to name the installers.
+
 ### Added (2026-12-01: the About window shows the commit and build time)
 
 - **The About window has a line under the version with the commit the jar was built from and the time of the build**
