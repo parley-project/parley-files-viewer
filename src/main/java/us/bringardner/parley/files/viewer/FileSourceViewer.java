@@ -1381,6 +1381,8 @@ Panel.font = javax.swing.plaf.FontUIResource
 	 */
 	public FileSourceViewer() {
 		super();
+		// a favorite that asks for its password (@prompt:) needs someone to ask
+		SwingPrompter.install();
 
 	}
 

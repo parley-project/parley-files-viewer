@@ -10,6 +10,8 @@
   as a value.
 - Each item shows its name and where it goes: the folder for one on this computer, otherwise the file system and its host
   (`mx1 \u2014 sftp mx1.example.com`), with the file system and folder in the tooltip.
+- **A favorite that asks for its password** (saved with "ask each time") now asks in a password dialog; the viewer had
+  no way to ask, so opening it failed with "this session has no way to ask".
 - The favorites older versions kept in the preferences are moved into the folder the first time the menu is read, with
   names made from their folders, and cleared from the preferences once every one is written.
 
