@@ -151,6 +151,30 @@ public class TestFavorites {
 	}
 
 	@Test
+	public void theLabelSaysWhereAFavoriteGoes() throws Exception {
+		FileSource a = folder("a");
+		favorites.add("docs", a, YES);
+		assertTrue(connections.isDirectory() || connections.mkdirs());
+		Files.writeString(new File(connections, "mx1.properties").toPath(),
+				SavedConnections.FACTORY_KEY + "=sftp\n" + SavedConnections.PATH_KEY + "=/mx1\nhost=mx1.example.com\n");
+		Files.writeString(new File(connections, "bare.properties").toPath(),
+				SavedConnections.FACTORY_KEY + "=sftp\n" + SavedConnections.PATH_KEY + "=/bare\n");
+		for(Favorite f : favorites.list()) {
+			switch( f.getName() ) {
+			case "docs":
+				assertEquals("docs \u2014 " + a.getCanonicalPath(), f.getLabel());
+				break;
+			case "mx1":
+				assertEquals("mx1 \u2014 sftp mx1.example.com", f.getLabel());
+				assertEquals("sftp:/ (mx1.example.com)", f.getDescription());
+				break;
+			default:
+				assertEquals("bare \u2014 sftp", f.getLabel());
+			}
+		}
+	}
+
+	@Test
 	public void removeTakesOnlyThatFolder() throws Exception {
 		FileSource a = folder("a");
 		FileSource b = folder("b");

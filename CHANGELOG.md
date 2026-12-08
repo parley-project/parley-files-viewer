@@ -8,6 +8,8 @@
   added here is `connect NAME` in fsh and a connection saved in fsh is in the menu. Adding a favorite asks for its name,
   and for a connection with a secret whether to keep it in the keychain or ask for it each time; a secret is never saved
   as a value.
+- Each item shows its name and where it goes: the folder for one on this computer, otherwise the file system and its host
+  (`mx1 \u2014 sftp mx1.example.com`), with the file system and folder in the tooltip.
 - The favorites older versions kept in the preferences are moved into the folder the first time the menu is read, with
   names made from their folders, and cleared from the preferences once every one is written.
 

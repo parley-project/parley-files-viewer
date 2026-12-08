@@ -77,6 +77,24 @@ public class Favorites {
 			return name;
 		}
 
+		/**
+		 * @return what a menu shows: the name, then where it goes: the folder for one on this computer,
+		 *         otherwise the file system and its host (when its settings have one)
+		 */
+		public String getLabel() {
+			if( entry.isLocal() ) {
+				return name + " \u2014 " + entry.getPath();
+			}
+			String host = entry.getProperties().getProperty("host", "").trim();
+			return name + " \u2014 " + entry.getId() + (host.isEmpty() ? "" : " " + host);
+		}
+
+		/** @return the longer form for a tooltip: the file system and folder, with the host if it has one */
+		public String getDescription() {
+			String host = entry.getProperties().getProperty("host", "").trim();
+			return entry.getLabel() + (host.isEmpty() || entry.isLocal() ? "" : " (" + host + ")");
+		}
+
 		/** @return what a menu opens */
 		public RecentFile getEntry() {
 			return entry;

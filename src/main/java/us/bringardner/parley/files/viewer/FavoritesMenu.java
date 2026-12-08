@@ -84,7 +84,8 @@ public class FavoritesMenu extends JMenu {
 		removeAll();
 		List<Favorite> list = favorites.list();
 		for(Favorite entry : list) {
-			JMenuItem item = new JMenuItem(entry.getName());
+			JMenuItem item = new JMenuItem(entry.getLabel());
+			item.setToolTipText(entry.getDescription());
 			item.addActionListener(e->opener.accept(entry));
 			add(item);
 		}
@@ -99,7 +100,8 @@ public class FavoritesMenu extends JMenu {
 		JMenu remove = new JMenu("Remove");
 		remove.setEnabled(!list.isEmpty());
 		for(Favorite entry : list) {
-			JMenuItem item = new JMenuItem(entry.getName());
+			JMenuItem item = new JMenuItem(entry.getLabel());
+			item.setToolTipText(entry.getDescription());
 			item.addActionListener(e->{
 				try {
 					favorites.remove(entry);
