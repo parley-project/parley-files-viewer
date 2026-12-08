@@ -112,7 +112,8 @@ public class Favorites {
 	}
 
 	private static RecentFile entryOf(Saved s) {
-		return RecentFile.of(s.factory, s.settings, s.path == null ? "/" : s.path);
+		// (fsh's path is where it mounts the file system, not a folder of it: without a folder, the root)
+		return RecentFile.of(s.factory, s.settings, s.folder == null ? "/" : s.folder);
 	}
 
 	/** @return the favorite for the folder, or null if it isn't one */
@@ -169,7 +170,8 @@ public class Favorites {
 		if( problem != null ) {
 			throw new IOException(problem);
 		}
-		store.save(name, dir, dir.getCanonicalPath(), null, "A favorite saved by the files viewer: connect "+name, asker);
+		// (fsh mounts it at /NAME, as the folder is a place inside the file system)
+		store.save(name, dir, "/"+name, dir.getCanonicalPath(), null, "A favorite saved by the files viewer: connect "+name, asker);
 	}
 
 	/** Removes a favorite. */
@@ -246,7 +248,7 @@ public class Favorites {
 					settings.setProperty(k, "@prompt:");
 				}
 				String name = uniqueName(entry.getPath(), entry.getId());
-				store.write(name, entry.getId(), settings, entry.getPath(), "A favorite moved from the files viewer's old list");
+				store.write(name, entry.getId(), settings, "/"+name, entry.getPath(), "A favorite moved from the files viewer's old list");
 				have.add(keyOf(entry));
 			}
 			node.clear();

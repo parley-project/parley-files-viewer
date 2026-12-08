@@ -118,7 +118,21 @@ public class TestFavorites {
 		assertTrue(file.isFile());
 		String text = Files.readString(file.toPath());
 		assertTrue(text.contains(SavedConnections.FACTORY_KEY + "="), text);
-		assertTrue(text.contains(SavedConnections.PATH_KEY + "="), text);
+		assertTrue(text.contains(SavedConnections.PATH_KEY + "=/docs"), text);
+		assertTrue(text.contains(SavedConnections.FOLDER_KEY + "="), text);
+		assertEquals(a.getCanonicalPath(), favorites.list().get(0).getEntry().getPath());
+	}
+
+	@Test
+	public void theFolderOfAFavoriteIsNotWhereFshMountsIt() throws Exception {
+		assertTrue(connections.mkdirs());
+		Files.writeString(new File(connections, "mx1.properties").toPath(),
+				SavedConnections.FACTORY_KEY + "=sftp\n" + SavedConnections.PATH_KEY + "=/mx1\nhost=mx1\n");
+		Files.writeString(new File(connections, "docs.properties").toPath(),
+				SavedConnections.FACTORY_KEY + "=sftp\n" + SavedConnections.PATH_KEY + "=/docs\n" + SavedConnections.FOLDER_KEY + "=/home/me/docs\nhost=mx1\n");
+		for(Favorite f : favorites.list()) {
+			assertEquals(f.getName().equals("mx1") ? "/" : "/home/me/docs", f.getEntry().getPath(), f.getName());
+		}
 	}
 
 	@Test
@@ -131,7 +145,7 @@ public class TestFavorites {
 		assertEquals("prod", list.get(0).getName());
 		RecentFile e = list.get(0).getEntry();
 		assertEquals("sftp", e.getId());
-		assertEquals("/srv", e.getPath());
+		assertEquals("/", e.getPath(), "fsh's path is where it mounts, so the root is shown");
 		assertEquals("h1", e.getProperties().getProperty("host"));
 		assertTrue(e.getMissingSecrets().isEmpty(), "a reference is not asked for");
 	}
