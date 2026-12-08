@@ -28,102 +28,232 @@ package us.bringardner.parley.files.viewer;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Properties;
+import java.util.TreeSet;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 
 import us.bringardner.parley.files.FileSource;
 import us.bringardner.parley.files.browse.RecentFile;
+import us.bringardner.parley.files.browse.SavedConnections;
+import us.bringardner.parley.files.browse.SavedConnections.Asker;
+import us.bringardner.parley.files.browse.SavedConnections.Saved;
+import us.bringardner.parley.files.credentials.CredentialRef;
 
 /**
- * The folders the user keeps as favorites, in the order they were added, saved with
- * java.util.prefs.Preferences (one entry per key, so the list has no size limit).
+ * The folders the user keeps as favorites: the saved connections in the folder fsh's
+ * {@code connect -save} uses (see {@link SavedConnections}), listed alphabetically by name. A
+ * favorite added here can be connected in fsh with {@code connect NAME}, and one saved in fsh is
+ * in Go &gt; Favorites.
  * <p>
- * An entry is a {@link RecentFile}: it keeps its file system's connection properties so a
- * remote favorite can be opened again, and never saves a secret value. Two entries are the
- * same favorite when their saved forms match, so the same path on two servers is two favorites.
+ * A favorite keeps its file system's connection settings so a remote favorite can be opened
+ * again, and never saves a secret value: a secret is saved as a keychain reference or as
+ * {@code @prompt:}, which asks for it when the favorite is opened.
+ * <p>
+ * Favorites kept by older versions in java.util.prefs are moved into the folder the first time
+ * the list is read, and removed from the preferences once every one is written.
  */
 public class Favorites {
 
-	/** The preferences node, under the one given, that holds the list. */
+	/** The preferences node, under the one given, that held the list before the shared folder. */
 	static final String NODE = "Favorites";
 
 	private final Preferences node;
+	private final SavedConnections store;
+	private boolean migrated;
 
-	/** Saves the list in a child of the given preferences node. */
-	public Favorites(Preferences prefs) {
-		this.node = prefs.node(NODE);
+	/** A favorite: its name and how to open it. */
+	public static final class Favorite {
+		private final String name;
+		private final RecentFile entry;
+
+		Favorite(String name, RecentFile entry) {
+			this.name = name;
+			this.entry = entry;
+		}
+
+		/** @return the name it is saved under (and is listed by) */
+		public String getName() {
+			return name;
+		}
+
+		/** @return what a menu opens */
+		public RecentFile getEntry() {
+			return entry;
+		}
 	}
 
-	/** @return the favorites, in the order they were added. A saved entry that can't be read is left out. */
-	public synchronized List<RecentFile> list() {
-		List<RecentFile> ret = new ArrayList<>();
-		for(int idx = 0; ; idx++) {
-			String line = node.get(key(idx), null);
-			if( line == null ) {
-				break;
+	/**
+	 * @param legacy where older versions kept the list (a child of this node); read once, to move it
+	 * @param store  the folder of saved connections
+	 */
+	public Favorites(Preferences legacy, SavedConnections store) {
+		this.node = legacy.node(NODE);
+		this.store = store;
+	}
+
+	/** @return the folder of saved connections */
+	public SavedConnections getStore() {
+		return store;
+	}
+
+	/** @return the favorites, alphabetical by name. A saved connection that can't be read is left out. */
+	public synchronized List<Favorite> list() {
+		migrate();
+		List<Favorite> ret = new ArrayList<>();
+		try {
+			for(Saved s : store.list()) {
+				ret.add(new Favorite(s.name, entryOf(s)));
 			}
-			try {
-				ret.add(new RecentFile(line));
-			} catch (IllegalArgumentException e) {
-				// not an entry: skipped
-			}
+		} catch (IOException e) {
+			// the folder can't be read: no favorites
 		}
 		return ret;
 	}
 
+	private static RecentFile entryOf(Saved s) {
+		return RecentFile.of(s.factory, s.settings, s.path == null ? "/" : s.path);
+	}
+
+	/** @return the favorite for the folder, or null if it isn't one */
+	public Favorite find(FileSource dir) throws IOException {
+		String key = keyOf(new RecentFile(dir));
+		for(Favorite f : list()) {
+			if( keyOf(f.entry).equals(key)) {
+				return f;
+			}
+		}
+		return null;
+	}
+
 	/** @return true if the folder is a favorite */
 	public boolean contains(FileSource dir) throws IOException {
-		return indexOf(list(), new RecentFile(dir)) >= 0;
+		return find(dir) != null;
 	}
 
-	/** Adds a folder to the end of the list, unless it is already there. */
-	public synchronized void add(FileSource dir) throws IOException {
+	/**
+	 * A name for a folder that isn't a favorite's yet: its last name (or its file system's id for
+	 * a root), cleaned to what a saved connection's name may hold, with a number if it is taken.
+	 */
+	public String suggestName(FileSource dir) throws IOException {
 		RecentFile entry = new RecentFile(dir);
-		List<RecentFile> list = list();
-		if( indexOf(list, entry) < 0 ) {
-			list.add(entry);
-			save(list);
-		}
+		return uniqueName(entry.getPath(), entry.getId());
 	}
 
-	/** Removes a folder from the list. */
+	private String uniqueName(String path, String id) throws IOException {
+		String last = path == null ? "" : path;
+		while( last.endsWith("/") || last.endsWith("\\") ) {
+			last = last.substring(0, last.length()-1);
+		}
+		int cut = Math.max(last.lastIndexOf('/'), last.lastIndexOf('\\'));
+		last = last.substring(cut+1).replaceAll("[^A-Za-z0-9_.-]", "-").replaceAll("^[-.]+", "");
+		if( last.isEmpty() ) {
+			last = id == null || id.isBlank() ? "favorite" : id;
+		}
+		String name = last;
+		for(int n = 2; SavedConnections.checkName(name) != null || store.exists(name); n++) {
+			name = last+"-"+n;
+		}
+		return name;
+	}
+
+	/**
+	 * Adds a folder as a favorite.
+	 *
+	 * @param name  the name to save it under (see {@link SavedConnections#checkName})
+	 * @param asker asked what to do with a secret the connection holds, and whether to replace a name
+	 * @throws SavedConnections.SaveRefused if the person gave up or it was refused; nothing is saved
+	 */
+	public synchronized void add(String name, FileSource dir, Asker asker) throws IOException {
+		String problem = SavedConnections.checkName(name);
+		if( problem != null ) {
+			throw new IOException(problem);
+		}
+		store.save(name, dir, dir.getCanonicalPath(), null, "A favorite saved by the files viewer: connect "+name, asker);
+	}
+
+	/** Removes a favorite. */
+	public synchronized void remove(Favorite favorite) throws IOException {
+		store.remove(favorite.name);
+	}
+
+	/** Removes a folder from the favorites, if it is one. */
 	public synchronized void remove(FileSource dir) throws IOException {
-		remove(new RecentFile(dir));
-	}
-
-	/** Removes an entry from the list. */
-	public synchronized void remove(RecentFile entry) throws IOException {
-		List<RecentFile> list = list();
-		int at = indexOf(list, entry);
-		if( at >= 0 ) {
-			list.remove(at);
-			save(list);
+		Favorite f = find(dir);
+		if( f != null ) {
+			remove(f);
 		}
 	}
 
-	private static int indexOf(List<RecentFile> list, RecentFile entry) {
-		String saved = entry.toString();
-		for(int idx = 0; idx < list.size(); idx++) {
-			if( list.get(idx).toString().equals(saved) ) {
-				return idx;
+	/**
+	 * What makes two entries the same favorite: the file system, the path and the settings that
+	 * aren't secrets (the same path on two servers is two favorites).
+	 */
+	private static String keyOf(RecentFile entry) {
+		StringBuilder buf = new StringBuilder(entry.getId()).append('|').append(entry.getPath());
+		Properties p = entry.getProperties();
+		for(String name : new TreeSet<>(p.stringPropertyNames())) {
+			if( !entry.isSecret(name)) {
+				buf.append('|').append(name).append('=').append(p.getProperty(name));
 			}
 		}
-		return -1;
+		return buf.toString();
 	}
 
-	private void save(List<RecentFile> list) throws IOException {
+	/**
+	 * Moves the favorites older versions kept in java.util.prefs into the folder, once. The old
+	 * entries are cleared only after each is written (or is already there), so a failure loses
+	 * nothing and the next read tries again.
+	 */
+	private void migrate() {
+		if( migrated ) {
+			return;
+		}
 		try {
-			node.clear();
-			for(int idx = 0; idx < list.size(); idx++) {
-				node.put(key(idx), list.get(idx).toString());
+			List<RecentFile> old = new ArrayList<>();
+			for(int idx = 0; ; idx++) {
+				String line = node.get("f"+idx, null);
+				if( line == null ) {
+					break;
+				}
+				try {
+					old.add(new RecentFile(line));
+				} catch (IllegalArgumentException e) {
+					// not an entry: dropped
+				}
 			}
+			if( old.isEmpty() ) {
+				migrated = true;
+				return;
+			}
+			List<String> have = new ArrayList<>();
+			for(Saved s : store.list()) {
+				have.add(keyOf(entryOf(s)));
+			}
+			for(RecentFile entry : old) {
+				if( have.contains(keyOf(entry))) {
+					continue;
+				}
+				Properties settings = new Properties();
+				Properties all = entry.getProperties();
+				for(String k : all.stringPropertyNames()) {
+					// (a reference was saved as it is; a secret value never was)
+					if( !entry.isSecret(k) || CredentialRef.isReference(all.getProperty(k))) {
+						settings.setProperty(k, all.getProperty(k));
+					}
+				}
+				for(String k : entry.getMissingSecrets()) {
+					settings.setProperty(k, "@prompt:");
+				}
+				String name = uniqueName(entry.getPath(), entry.getId());
+				store.write(name, entry.getId(), settings, entry.getPath(), "A favorite moved from the files viewer's old list");
+				have.add(keyOf(entry));
+			}
+			node.clear();
 			node.flush();
-		} catch (BackingStoreException e) {
-			throw new IOException("Can't save the favorites", e);
+			migrated = true;
+		} catch (IOException | BackingStoreException e) {
+			// tried again the next time the list is read
 		}
-	}
-
-	private static String key(int idx) {
-		return "f" + idx;
 	}
 }

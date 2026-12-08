@@ -142,6 +142,7 @@ import us.bringardner.parley.files.FileSource;
 import us.bringardner.parley.files.FileSourceCopy;
 import us.bringardner.parley.files.swing.FileSourceChooserDialog;
 import us.bringardner.parley.files.browse.RecentFile;
+import us.bringardner.parley.files.browse.SavedConnections;
 import us.bringardner.parley.files.swing.RecentFileMenu;
 import us.bringardner.parley.files.swing.FactoryPropertiesDialog;
 import us.bringardner.parley.files.FileSourceFactory;
@@ -3005,13 +3006,23 @@ Panel.font = javax.swing.plaf.FontUIResource
 	}
 
 	/** The folders kept in Go > Favorites (shared by every window). */
-	private final Favorites favorites = new Favorites(pref);
+	private final Favorites favorites = new Favorites(pref, new SavedConnections(savedConnectionsFolder()));
+
+	/** The folder of saved connections, which fsh's connect -save shares (see SavedConnections). */
+	private static FileSource savedConnectionsFolder() {
+		try {
+			return FileSourceFactory.fileProxyFactory.createFileSource(SavedConnections.folderPath(null));
+		} catch (IOException e) {
+			throw new IllegalStateException("Can't reach the folder of saved connections", e);
+		}
+	}
 
 	/**
 	 * Go > Favorites: shows a favorite. A folder on this computer, in a window on this computer, is
 	 * shown in the window; any other opens in a new window, as Recent Files does.
 	 */
-	private void openFavorite(RecentFile entry) {
+	private void openFavorite(Favorites.Favorite favorite) {
+		RecentFile entry = favorite.getEntry();
 		try {
 			FileSource dir = recentFiles != null ? recentFiles.openEntry(entry) : entry.open((e, name)->null);
 			if( dir == null ) {
@@ -3029,6 +3040,37 @@ Panel.font = javax.swing.plaf.FontUIResource
 		}
 	}
 
+	/**
+	 * Adds a folder to Favorites: asks for the name (suggesting one), then what to do with a secret
+	 * the connection holds, and nothing is saved if either is cancelled.
+	 */
+	private void addFavorite(FileSource dir) {
+		try {
+			String name = favorites.suggestName(dir);
+			do {
+				Object answer = javax.swing.JOptionPane.showInputDialog(getFrame(),
+						"Name this favorite (fsh connects it with \"connect NAME\"):", "Add to Favorites",
+						javax.swing.JOptionPane.QUESTION_MESSAGE, null, null, name);
+				if( answer == null ) {
+					return;
+				}
+				name = answer.toString().trim();
+				String problem = SavedConnections.checkName(name);
+				if( problem == null ) {
+					break;
+				}
+				javax.swing.JOptionPane.showMessageDialog(getFrame(), problem, "Add to Favorites", javax.swing.JOptionPane.WARNING_MESSAGE);
+			} while( true );
+			favorites.add(name, dir, new FavoritesAsker(this::getFrame));
+		} catch (SavedConnections.SaveRefused e) {
+			if( !"nothing was saved".equals(e.getMessage())) {
+				showError("Can't add the favorite", e);
+			}
+		} catch (IOException e) {
+			showError("Can't save the favorites", e);
+		}
+	}
+
 	/** The right-click item that adds a folder to Favorites, or takes it out if it is there. */
 	private JMenuItem favoriteItemFor(FileSource dir) {
 		boolean isFavorite = false;
@@ -3040,14 +3082,14 @@ Panel.font = javax.swing.plaf.FontUIResource
 		final boolean remove = isFavorite;
 		JMenuItem item = new JMenuItem(remove ? "Remove from Favorites" : "Add to Favorites");
 		item.addActionListener(e->{
-			try {
-				if( remove ) {
+			if( remove ) {
+				try {
 					favorites.remove(dir);
-				} else {
-					favorites.add(dir);
+				} catch (IOException ex) {
+					showError("Can't save the favorites", ex);
 				}
-			} catch (IOException ex) {
-				showError("Can't save the favorites", ex);
+			} else {
+				addFavorite(dir);
 			}
 		});
 		return item;
@@ -3542,7 +3584,7 @@ Panel.font = javax.swing.plaf.FontUIResource
 		go.add(StandardMenus.item("Home", StandardMenus.keys(KeyEvent.VK_H, StandardMenus.SHIFT), this::actionGoHome));
 		go.addSeparator();
 		go.add(new FavoritesMenu(favorites, ()->currentNode == null ? null : currentNode.getDir(),
-				this::openFavorite, e->showError("Can't save the favorites", e)));
+				this::openFavorite, this::addFavorite, e->showError("Can't save the favorites", e)));
 		try {
 			recentFiles = new RecentFileMenu(pref);
 			recentFiles.addActionListener(e->openRecent(e.getSource()));

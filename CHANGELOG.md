@@ -2,6 +2,15 @@
 
 ## parley-files-viewer 2.0.0 (unreleased)
 
+### Changed (2026-12-08: Favorites are saved connections)
+
+- **Go > Favorites lists the saved connections of fsh** (`~/.parley/fsh/connections`), alphabetical by name, so a favorite
+  added here is `connect NAME` in fsh and a connection saved in fsh is in the menu. Adding a favorite asks for its name,
+  and for a connection with a secret whether to keep it in the keychain or ask for it each time; a secret is never saved
+  as a value.
+- The favorites older versions kept in the preferences are moved into the folder the first time the menu is read, with
+  names made from their folders, and cleared from the preferences once every one is written.
+
 ### Changed (2026-12-04: the application is named Parley Files, and the name is a setting)
 
 - **The application shows the name `Parley Files`** (it was `Parley Files Viewer`) in the macOS application menu, the

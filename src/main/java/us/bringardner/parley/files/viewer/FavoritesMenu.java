@@ -36,7 +36,7 @@ import javax.swing.event.MenuEvent;
 import javax.swing.event.MenuListener;
 
 import us.bringardner.parley.files.FileSource;
-import us.bringardner.parley.files.browse.RecentFile;
+import us.bringardner.parley.files.viewer.Favorites.Favorite;
 
 /**
  * The Go &gt; Favorites menu: one item per favorite folder, then Add Current Folder and a
@@ -49,21 +49,24 @@ public class FavoritesMenu extends JMenu {
 
 	private final transient Favorites favorites;
 	private final transient Supplier<FileSource> current;
-	private final transient Consumer<RecentFile> opener;
+	private final transient Consumer<Favorite> opener;
+	private final transient Consumer<FileSource> adder;
 	private final transient Consumer<IOException> errors;
 
 	/**
 	 * @param favorites the list
 	 * @param current the folder shown (null if none), which Add Current Folder adds
 	 * @param opener shows a favorite
+	 * @param adder adds a folder as a favorite (asks for its name, and what to do with a secret)
 	 * @param errors told of a list that can't be saved
 	 */
-	public FavoritesMenu(Favorites favorites, Supplier<FileSource> current, Consumer<RecentFile> opener,
-			Consumer<IOException> errors) {
+	public FavoritesMenu(Favorites favorites, Supplier<FileSource> current, Consumer<Favorite> opener,
+			Consumer<FileSource> adder, Consumer<IOException> errors) {
 		super("Favorites");
 		this.favorites = favorites;
 		this.current = current;
 		this.opener = opener;
+		this.adder = adder;
 		this.errors = errors;
 		addMenuListener(new MenuListener() {
 			public void menuSelected(MenuEvent e) {
@@ -79,9 +82,9 @@ public class FavoritesMenu extends JMenu {
 
 	private void build() {
 		removeAll();
-		List<RecentFile> list = favorites.list();
-		for(RecentFile entry : list) {
-			JMenuItem item = new JMenuItem(entry.getLabel());
+		List<Favorite> list = favorites.list();
+		for(Favorite entry : list) {
+			JMenuItem item = new JMenuItem(entry.getName());
 			item.addActionListener(e->opener.accept(entry));
 			add(item);
 		}
@@ -91,18 +94,12 @@ public class FavoritesMenu extends JMenu {
 		FileSource shown = current.get();
 		JMenuItem add = new JMenuItem("Add Current Folder");
 		add.setEnabled(shown != null);
-		add.addActionListener(e->{
-			try {
-				favorites.add(shown);
-			} catch (IOException ex) {
-				errors.accept(ex);
-			}
-		});
+		add.addActionListener(e->adder.accept(shown));
 		add(add);
 		JMenu remove = new JMenu("Remove");
 		remove.setEnabled(!list.isEmpty());
-		for(RecentFile entry : list) {
-			JMenuItem item = new JMenuItem(entry.getLabel());
+		for(Favorite entry : list) {
+			JMenuItem item = new JMenuItem(entry.getName());
 			item.addActionListener(e->{
 				try {
 					favorites.remove(entry);
