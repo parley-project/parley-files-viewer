@@ -92,7 +92,8 @@ public class Favorites {
 		/** @return the longer form for a tooltip: the file system and folder, with the host if it has one */
 		public String getDescription() {
 			String host = entry.getProperties().getProperty("host", "").trim();
-			return entry.getLabel() + (host.isEmpty() || entry.isLocal() ? "" : " (" + host + ")");
+			// (no folder: the one the file system starts in)
+			return (entry.getPath().isEmpty() ? entry.getId() : entry.getLabel()) + (host.isEmpty() || entry.isLocal() ? "" : " (" + host + ")");
 		}
 
 		/** @return what a menu opens */
@@ -130,8 +131,9 @@ public class Favorites {
 	}
 
 	private static RecentFile entryOf(Saved s) {
-		// (fsh's path is where it mounts the file system, not a folder of it: without a folder, the root)
-		return RecentFile.of(s.factory, s.settings, s.folder == null ? "/" : s.folder);
+		// (fsh's path is where it mounts the file system, not a folder of it: without a folder, the folder
+		// the file system starts in, such as a user's home on a server)
+		return RecentFile.of(s.factory, s.settings, s.folder == null ? "" : s.folder);
 	}
 
 	/** @return the favorite for the folder, or null if it isn't one */

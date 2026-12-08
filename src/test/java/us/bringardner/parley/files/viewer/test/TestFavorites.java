@@ -131,7 +131,7 @@ public class TestFavorites {
 		Files.writeString(new File(connections, "docs.properties").toPath(),
 				SavedConnections.FACTORY_KEY + "=sftp\n" + SavedConnections.PATH_KEY + "=/docs\n" + SavedConnections.FOLDER_KEY + "=/home/me/docs\nhost=mx1\n");
 		for(Favorite f : favorites.list()) {
-			assertEquals(f.getName().equals("mx1") ? "/" : "/home/me/docs", f.getEntry().getPath(), f.getName());
+			assertEquals(f.getName().equals("mx1") ? "" : "/home/me/docs", f.getEntry().getPath(), f.getName());
 		}
 	}
 
@@ -145,7 +145,7 @@ public class TestFavorites {
 		assertEquals("prod", list.get(0).getName());
 		RecentFile e = list.get(0).getEntry();
 		assertEquals("sftp", e.getId());
-		assertEquals("/", e.getPath(), "fsh's path is where it mounts, so the root is shown");
+		assertEquals("", e.getPath(), "fsh's path is where it mounts, so the folder the file system starts in is shown");
 		assertEquals("h1", e.getProperties().getProperty("host"));
 		assertTrue(e.getMissingSecrets().isEmpty(), "a reference is not asked for");
 	}
@@ -166,7 +166,7 @@ public class TestFavorites {
 				break;
 			case "mx1":
 				assertEquals("mx1 \u2014 sftp mx1.example.com", f.getLabel());
-				assertEquals("sftp:/ (mx1.example.com)", f.getDescription());
+				assertEquals("sftp (mx1.example.com)", f.getDescription());
 				break;
 			default:
 				assertEquals("bare \u2014 sftp", f.getLabel());
