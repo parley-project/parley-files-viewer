@@ -349,6 +349,10 @@ public class FileSourceViewerBase {
 	
         tableScrollPane.setOpaque(false);
         tableScrollPane.getViewport().setOpaque(false);
+        // see-through viewports can't be scrolled by copying pixels (blit): the area copied
+        // is whatever is behind the window, which paints black. Repaint the whole viewport instead.
+        treeScrollPane.getViewport().setScrollMode(javax.swing.JViewport.SIMPLE_SCROLL_MODE);
+        tableScrollPane.getViewport().setScrollMode(javax.swing.JViewport.SIMPLE_SCROLL_MODE);
         table.setOpaque(false);
         table.setBackground(FileSourceViewer.TRANSPARENT);
         
