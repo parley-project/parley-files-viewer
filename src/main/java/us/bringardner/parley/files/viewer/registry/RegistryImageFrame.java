@@ -11,7 +11,6 @@ import java.awt.image.BufferedImage;
 
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
-import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -119,7 +118,7 @@ public class RegistryImageFrame extends JFrame {
 
 	protected void actionBrowse() {
 		FileSourceChooserDialog fc = new FileSourceChooserDialog();
-		if( fc.showOpenDialog(contentPane) == JFileChooser.APPROVE_OPTION) {
+		if( fc.showOpenDialog(contentPane) == FileSourceChooserDialog.APPROVE_OPTION) {
 			FileSource file = fc.getSelectedFile();
 			loadImages(file.getAbsolutePath());
 		}
