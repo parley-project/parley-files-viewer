@@ -42,6 +42,10 @@ public class TestScriptFiles {
 	@TempDir
 	File tmp;
 
+	private static FileSource local(File f) throws Exception {
+		return FileSourceFactory.fileProxyFactory.createFileSource(f.getAbsolutePath());
+	}
+
 	private FileSource local(String name, String text) throws Exception {
 		File f = new File(tmp, name);
 		Files.write(f.toPath(), text.getBytes(StandardCharsets.UTF_8));
@@ -127,10 +131,10 @@ public class TestScriptFiles {
 		File apps = new File(tmp, "apps");
 		assertTrue(apps.mkdirs());
 		Files.write(new File(apps, "fsh.properties").toPath(), "artifact=us.bringardner:parley-fsh:2.0.0\n".getBytes(StandardCharsets.UTF_8));
-		assertNull(ScriptFiles.programNamed("parley-fsh-studio", apps.toPath()));
+		assertNull(ScriptFiles.programNamed("parley-fsh-studio", local(apps)));
 		Files.write(new File(apps, "fshide.properties").toPath(), "# runs\nartifact=us.bringardner:parley-fsh-studio:2.0.0-SNAPSHOT\n".getBytes(StandardCharsets.UTF_8));
-		assertEquals("fshide", ScriptFiles.programNamed("parley-fsh-studio", apps.toPath()));
-		assertNull(ScriptFiles.programNamed("parley-fsh-studio", new File(tmp, "no-apps").toPath()));
+		assertEquals("fshide", ScriptFiles.programNamed("parley-fsh-studio", local(apps)));
+		assertNull(ScriptFiles.programNamed("parley-fsh-studio", local(new File(tmp, "no-apps"))));
 	}
 
 	@Test

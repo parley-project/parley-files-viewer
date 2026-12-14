@@ -26,14 +26,9 @@
 package us.bringardner.parley.files.viewer;
 
 import java.awt.Image;
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.DirectoryStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -45,7 +40,9 @@ import javax.swing.ImageIcon;
 
 import us.bringardner.parley.brand.ParleyBrand;
 import us.bringardner.parley.files.FileSource;
+import us.bringardner.parley.files.FileSourceFactory;
 import us.bringardner.parley.files.fileproxy.FileProxy;
+import us.bringardner.parley.files.fileproxy.FileProxyFactory;
 import us.bringardner.parley.files.viewer.IRegistry.RegData;
 
 /**
@@ -179,9 +176,11 @@ public final class ScriptFiles {
 	}
 
 	public static String findProgram(String program, String path, String home) {
+		// these are programs on this computer: its file system, FileProxy
+		FileSourceFactory local = FileProxyFactory.fileProxyFactory;
 		List<String> dirs = new ArrayList<>();
 		if( path != null ) {
-			for(String dir : path.split(File.pathSeparator)) {
+			for(String dir : path.split(java.util.regex.Pattern.quote(String.valueOf(local.getPathSeparatorChar())))) {
 				if( !dir.isEmpty() ) {
 					dirs.add(dir);
 				}
@@ -190,15 +189,23 @@ public final class ScriptFiles {
 		dirs.add("/usr/local/bin");
 		dirs.add("/opt/homebrew/bin");
 		if( home != null ) {
-			dirs.add(new File(home, ".local/bin").getPath());
+			try {
+				dirs.add(local.createFileSource(home).getChild(".local/bin").getAbsolutePath());
+			} catch (IOException e) {
+				// (no home folder to look in)
+			}
 		}
 		boolean windows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
 		String[] names = windows ? new String[] {program + ".cmd", program + ".exe", program + ".bat"} : new String[] {program};
 		for(String dir : dirs) {
 			for(String name : names) {
-				File f = new File(dir, name);
-				if( f.isFile() && f.canExecute() ) {
-					return f.getAbsolutePath();
+				try {
+					FileSource f = local.createFileSource(dir).getChild(name);
+					if( f.isFile() && f.canExecute() ) {
+						return f.getAbsolutePath();
+					}
+				} catch (IOException | RuntimeException e) {
+					// (a folder on the path that can't be read has no program)
 				}
 			}
 		}
@@ -256,10 +263,11 @@ public final class ScriptFiles {
 		String added = null;
 		if( parley != null ) {
 			try {
-				Path prefix = Paths.get(parley).toRealPath().getParent().getParent();
-				added = programNamed(STUDIO_ARTIFACT, prefix.resolve("apps"));
+				FileSourceFactory local = FileProxyFactory.fileProxyFactory;
+				FileSource prefix = local.createFileSource(parley).getCanonicalFile().getParentFile().getParentFile();
+				added = programNamed(STUDIO_ARTIFACT, prefix.getChild("apps"));
 				// (the commands the launcher makes are in its own bin folder too)
-				path = (path == null ? "" : path + File.pathSeparator) + prefix.resolve("bin");
+				path = (path == null ? "" : path + local.getPathSeparatorChar()) + prefix.getChild("bin").getAbsolutePath();
 			} catch (IOException | RuntimeException e) {
 				// (not an installation we can read: the usual names, on the usual paths)
 			}
@@ -280,19 +288,23 @@ public final class ScriptFiles {
 	 * @param apps the launcher's folder of app files (NAME.properties, holding artifact=group:artifact:version)
 	 * @return the name of the program added for that artifact, or null
 	 */
-	public static String programNamed(String artifact, Path apps) {
-		if( !Files.isDirectory(apps) ) {
-			return null;
-		}
-		try (DirectoryStream<Path> files = Files.newDirectoryStream(apps, "*.properties")) {
-			for(Path file : files) {
+	public static String programNamed(String artifact, FileSource apps) {
+		try {
+			if( !apps.isDirectory() ) {
+				return null;
+			}
+			FileSource[] files = apps.listFiles();
+			for(FileSource file : files == null ? new FileSource[0] : files) {
+				String fileName = file.getName();
+				if( !fileName.endsWith(".properties") ) {
+					continue;
+				}
 				Properties props = new Properties();
-				try (InputStream in = Files.newInputStream(file)) {
+				try (InputStream in = file.getInputStream()) {
 					props.load(in);
 				}
 				for(String part : props.getProperty("artifact", "").trim().split(":")) {
 					if( part.equals(artifact) ) {
-						String fileName = file.getFileName().toString();
 						return fileName.substring(0, fileName.length() - ".properties".length());
 					}
 				}
