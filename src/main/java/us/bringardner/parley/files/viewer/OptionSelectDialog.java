@@ -238,7 +238,7 @@ public class OptionSelectDialog extends JDialog {
 		GradientButton browseButton = new GradientButton("OK");
 		browseButton.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
-				FileSourceChooserDialog fc = new FileSourceChooserDialog();
+				FileSourceChooserDialog fc = new FileSourceChooserDialog(OptionSelectDialog.this);
 				//fc.setFileSelectionMode(FileSourceChooserDialog.FILES_ONLY);
 				fc.addChoosableFileFilter(new FileSourceFilter() {
 					

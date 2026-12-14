@@ -117,7 +117,7 @@ public class RegistryImageFrame extends JFrame {
 	}
 
 	protected void actionBrowse() {
-		FileSourceChooserDialog fc = new FileSourceChooserDialog();
+		FileSourceChooserDialog fc = new FileSourceChooserDialog(this);
 		if( fc.showOpenDialog(contentPane) == FileSourceChooserDialog.APPROVE_OPTION) {
 			FileSource file = fc.getSelectedFile();
 			loadImages(file.getAbsolutePath());

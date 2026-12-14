@@ -3763,7 +3763,7 @@ Panel.font = javax.swing.plaf.FontUIResource
 			}
 
 
-			FileSourceChooserDialog fc = new FileSourceChooserDialog();
+			FileSourceChooserDialog fc = new FileSourceChooserDialog(getFrame());
 
 			if( dir !=null) {
 				fc.setSelectedFile(dir);
